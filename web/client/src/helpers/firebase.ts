@@ -38,8 +38,9 @@ const SignUpWithGooglePopUp = async (setError : (msg : string) => void, login = 
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${await user.getIdToken()}`,
                 },
-                body: JSON.stringify({ email: user.email, name: user.displayName, firebaseUID: user.uid }),
+                body: JSON.stringify({ name: user.displayName }),
             });
             if (!response.ok) {
                 throw new Error('Error creating account');
