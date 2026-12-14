@@ -11,7 +11,20 @@ import { firebaseAdmin } from '../methods/firebase';
 const AuthRouter = express.Router();
 
 AuthRouter.post('/google-signup', catchAsync(async (req: RequestWithUser, res: Response, next: NextFunction) => {
-    const { firebaseUID, email, name } = req.body;
+    const firebaseToken = req.headers.authorization?.split(" ")[1];
+    if (!firebaseToken) {
+        return res.status(401).send({ error: 'Sorry you are not authorized to access this' });
+    }
+    let decoded;
+    try {
+        decoded = await firebaseAdmin.auth().verifyIdToken(firebaseToken);
+    } catch (err) {
+        return res.status(401).send({ error: 'Sorry you are not authorized to access this' });
+    }
+    // Identity comes from the verified token, never from the request body.
+    const firebaseUID = decoded.uid;
+    const email = decoded.email;
+    const name = typeof req.body?.name === 'string' ? req.body.name : decoded.name;
     const oldUser = await User.findOne({ firebaseUID });
     if (oldUser) {
         return res.status(400).send({ message: 'Email already in use' });
